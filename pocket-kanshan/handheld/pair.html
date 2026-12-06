@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>掌机扫码确认</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8eff1;color:#243a47;font:17px/1.5 system-ui,sans-serif}main{max-width:26rem;margin:12vh auto;padding:1.6rem}h1{font-size:1.6rem}strong{display:block;font-size:2.4rem;letter-spacing:.12em}button{font:inherit;margin:.5rem .6rem 0 0;padding:.6rem 1.2rem;border:1px solid #536a78;border-radius:.5rem;background:white;color:#304b53}#confirm{background:#536a78;color:white}select,input{width:100%;font:inherit;padding:.5rem;border:1px solid #536a78;border-radius:.4rem}
+</style>
+<main><h1>刘看山掌机 · 扫码确认</h1><p id="status" role="status">正在读取确认码…</p>
+<strong id="code"></strong>
+<div id="buttons" hidden>
+  <p id="identity-field" hidden><label>体验身份
+    <select id="identity"><option value="">新体验用户</option></select>
+  </label></p>
+  <p id="nickname-field"><label>你的昵称（选填）
+    <input id="nickname" maxlength="24" autocomplete="nickname" placeholder="想让刘看山怎么称呼你？">
+  </label></p>
+  <button id="zhihu" hidden>用知乎授权并配对</button>
+  <button id="confirm">确认体验登录</button><button id="deny">取消</button>
+</div></main>
+<script>
+const ticket = location.hash.slice(1);
+const statusLine = document.querySelector('#status');
+const buttons = document.querySelector('#buttons');
+const identity = document.querySelector('#identity');
+const identityField = document.querySelector('#identity-field');
+const nicknameField = document.querySelector('#nickname-field');
+const nickname = document.querySelector('#nickname');
+const zhihu = document.querySelector('#zhihu');
+const confirm = document.querySelector('#confirm');
+let zhihuEnabled = false;
+
+function updateIdentity() {
+  const isVirtual = Boolean(identity.value);
+  nicknameField.hidden = isVirtual;
+  zhihu.hidden = !zhihuEnabled;
+  confirm.textContent = isVirtual ? '以此测试身份登录' : '确认体验登录';
+}
+
+identity.onchange = updateIdentity;
+async function act(action) {
+  buttons.hidden = true;
+  try {
+    const body = {ticket};
+    if (action === 'confirm') {
+      if (identity.value) body.virtual_device_id = identity.value;
+      else body.nickname = nickname.value.trim();
+    }
+    const response = await fetch('/auth/qr/phone/' + action, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data = await response.json();
+    if (!response.ok) throw new Error(response.status === 410 ? data.detail : '请重新扫描掌机上的二维码。');
+    document.querySelector('#code').textContent = data.user_code;
+    if (action === 'scan' && data.status === 'scanned') {
+      zhihuEnabled = data.zhihu_enabled;
+      const virtualUsers = data.virtual_users || [];
+      identity.replaceChildren(new Option('新体验用户', ''), ...virtualUsers.map(user =>
+        new Option(user.display_name + (user.online ? '（最近在线）' : ''), user.device_id)));
+      identityField.hidden = virtualUsers.length === 0;
+      updateIdentity();
+    }
+    buttons.hidden = data.status !== 'scanned';
+    statusLine.textContent = data.status === 'scanned' ? '核对掌机上的六位确认码，再选择登录方式。'
+      : data.status === 'confirmed' ? '已确认，请回到掌机继续。' : '已取消本次登录。';
+  } catch(error) {
+    statusLine.textContent = error.message;
+  }
+}
+zhihu.onclick = async () => {
+  buttons.hidden = true;
+  try {
+    const response = await fetch('/auth/zhihu/start', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({ticket,nickname:nickname.value.trim()})});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail);
+    location.assign(result.url);
+  } catch (error) {
+    statusLine.textContent = error.message;
+    buttons.hidden = false;
+  }
+};
+document.querySelector('#confirm').onclick = () => act('confirm');
+document.querySelector('#deny').onclick = () => act('deny');
+act('scan');
+</script>
+</html>

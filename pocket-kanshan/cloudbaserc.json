@@ -1,0 +1,7 @@
+{
+  "envId": "linear-echidna-d8gxicz0e1cf25c1d",
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "cloudrun": {
+    "name": "liukanshan"
+  }
+}

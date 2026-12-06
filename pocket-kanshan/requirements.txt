@@ -1,0 +1,11 @@
+fastapi
+python-multipart
+httpx
+websockets>=14,<17
+qrcode[pil]>=8,<9
+OpenCC>=1.1.9,<2
+uvicorn
+python-dotenv
+av
+numpy
+pycaw>=20251023; sys_platform == "win32"

@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!requirements.txt
+!/*.py
+!/liukanshan-*.html
+!handheld/
+!handheld/app.py
+!handheld/windows_device.py
+!handheld/pair.html
+!handheld/release.py
+!handheld/speech_stream.py
+!shake_core/
+!shake_core/*.py

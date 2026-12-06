@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv/
+.asr-model/
+__pycache__/
+*.py[cod]
+*.sqlite3*
+*.db
+data/
+archives/
+*.zip
+.DS_Store
